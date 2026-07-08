@@ -3,9 +3,11 @@ Explore API routes.
 Returns curated discovery data for the Explore page.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 from app.services import destination_service
 from app.core.response import success_response
+from app.core.database import get_db
 
 router = APIRouter(prefix="/explore", tags=["Explore"])
 
@@ -15,19 +17,19 @@ router = APIRouter(prefix="/explore", tags=["Explore"])
     summary="Get explore page data",
     description="Returns featured destinations, popular places, and travel tips for discovery.",
 )
-def get_explore():
-    all_destinations = destination_service.get_all_destinations()
+def get_explore(db: Session = Depends(get_db)):
+    all_destinations = destination_service.get_all_destinations(db)
 
     # Featured: top-rated
-    featured = sorted(all_destinations, key=lambda d: d.get("rating", 0), reverse=True)[:4]
+    featured = sorted(all_destinations, key=lambda d: d.rating or 0.0, reverse=True)[:4]
 
     # Popular: Beach destinations
-    popular = [d for d in all_destinations if d.get("category") == "Beach"]
+    popular = [d for d in all_destinations if d.category == "Beach"]
 
     # Recommended adventures: Adventure + Mountain categories
     adventures = [
         d for d in all_destinations
-        if d.get("category") in ("Adventure", "Mountain")
+        if d.category in ("Adventure", "Mountain")
     ]
 
     travel_tips = [

@@ -2,62 +2,70 @@
 Business logic for Journeys and Adventure Map milestones.
 """
 
-from copy import deepcopy
-from app.data import store
+from typing import List, Optional
+from sqlalchemy.orm import Session
+from app.models.journey import Journey, JourneyStop
+from app.models.companion import Milestone
+from app.repositories.journey_repository import JourneyRepository
+from app.repositories.destination_repository import DestinationRepository
+from app.repositories.companion_repository import MilestoneRepository
 
 
-# ── Journeys ──────────────────────────────────────────────────
-
-def get_all_journeys() -> list[dict]:
+def get_all_journeys(db: Session) -> List[Journey]:
     """Return all journeys."""
-    with store.lock:
-        return deepcopy(store.journeys)
+    repo = JourneyRepository(db)
+    return repo.get_all()
 
 
-def get_journey_by_id(journey_id: int) -> dict | None:
+def get_journey_by_id(db: Session, journey_id: int) -> Optional[Journey]:
     """Return a single journey by ID."""
-    with store.lock:
-        for journey in store.journeys:
-            if journey["id"] == journey_id:
-                return deepcopy(journey)
-        return None
+    repo = JourneyRepository(db)
+    return repo.get_by_id(journey_id)
 
 
-def create_journey(data: dict) -> dict:
+def create_journey(db: Session, data: dict) -> Journey:
     """Create a new journey and return it."""
-    with store.lock:
-        new_id = store.next_journey_id()
-        journey = {"id": new_id, **data}
-        store.journeys.append(journey)
-        return deepcopy(journey)
+    repo = JourneyRepository(db)
+    journey = repo.create(data)
+
+    # Automatically associate with a matching Destination if it exists
+    location = data.get("location", "")
+    if location:
+        dest_repo = DestinationRepository(db)
+        destinations = dest_repo.get_all()
+        matching_dest = None
+        for dest in destinations:
+            if dest.name.lower() in location.lower() or location.lower() in dest.name.lower():
+                matching_dest = dest
+                break
+        
+        if matching_dest:
+            repo.add_stop_to_journey(journey.id, matching_dest.id, order=0)
+
+    return journey
 
 
-def update_journey(journey_id: int, data: dict) -> dict | None:
+def update_journey(db: Session, journey_id: int, data: dict) -> Optional[Journey]:
     """Update a journey. Returns updated journey or None if not found."""
-    with store.lock:
-        for journey in store.journeys:
-            if journey["id"] == journey_id:
-                for key, value in data.items():
-                    if value is not None:
-                        journey[key] = value
-                return deepcopy(journey)
-        return None
+    repo = JourneyRepository(db)
+    journey = repo.get_by_id(journey_id)
+    if journey:
+        return repo.update(journey, data)
+    return None
 
 
-def delete_journey(journey_id: int) -> bool:
+def delete_journey(db: Session, journey_id: int) -> bool:
     """Delete a journey. Returns True if deleted, False if not found."""
-    with store.lock:
-        for i, journey in enumerate(store.journeys):
-            if journey["id"] == journey_id:
-                store.journeys.pop(i)
-                return True
-        return False
+    repo = JourneyRepository(db)
+    journey = repo.get_by_id(journey_id)
+    if journey:
+        return repo.delete(journey)
+    return False
 
 
 # ── Milestones ────────────────────────────────────────────────
 
-def get_all_milestones() -> list[dict]:
+def get_all_milestones(db: Session) -> List[Milestone]:
     """Return all adventure map milestones."""
-    with store.lock:
-        return deepcopy(store.milestones)
-
+    repo = MilestoneRepository(db)
+    return repo.get_ordered_milestones()

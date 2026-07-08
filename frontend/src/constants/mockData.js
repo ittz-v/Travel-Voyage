@@ -265,11 +265,11 @@ export const destinations = [
 // ─── Quick Access Items ───────────────────────────────────
 export const quickAccessItems = [
   { id: 1, title: 'Destinations', icon: 'MapPin', color: '#38BDF8', gradient: 'from-sky-400 to-blue-500', link: '/explore' },
-  { id: 2, title: 'Interactive Map', icon: 'Map', color: '#4ADE80', gradient: 'from-green-400 to-emerald-500', link: '/journey' },
-  { id: 3, title: 'Weather', icon: 'CloudSun', color: '#FBBF24', gradient: 'from-amber-400 to-orange-500', link: '/explore' },
+  { id: 2, title: 'Interactive Map', icon: 'Map', color: '#4ADE80', gradient: 'from-green-400 to-emerald-500', link: '/explore' },
+  { id: 3, title: 'Weather', icon: 'CloudSun', color: '#FBBF24', gradient: 'from-amber-400 to-orange-500', link: '/weather' },
   { id: 4, title: 'Travel Diary', icon: 'BookOpen', color: '#FB7185', gradient: 'from-pink-400 to-rose-500', link: '/diary' },
   { id: 5, title: 'Magazines', icon: 'Newspaper', color: '#A855F7', gradient: 'from-purple-400 to-violet-500', link: '/magazine' },
-  { id: 6, title: 'Local Events', icon: 'CalendarHeart', color: '#06B6D4', gradient: 'from-cyan-400 to-teal-500', link: '/explore' },
+  { id: 6, title: 'Local Events', icon: 'CalendarHeart', color: '#06B6D4', gradient: 'from-cyan-400 to-teal-500', link: '/events' },
 ];
 
 // ─── Diary Entries ────────────────────────────────────────

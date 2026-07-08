@@ -67,42 +67,20 @@ function HeroSection() {
           >
             {/* Adventure badge */}
             <motion.div
-  initial={{ opacity: 0, y: 20 }}
-  animate={{ opacity: 1, y: 0 }}
-  transition={{ delay: 0.3 }}
-  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-sky-100 shadow-sm mb-8"
->
-  <span
-    className="relative flex h-4 w-4 !m-0 !p-0"
-    style={{ margin: 0, padding: 10 }}
-  >
-    <span
-      className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"
-      style={{
-        marginTop: 0,
-        marginRight: 20,
-        marginBottom: 600,
-        marginLeft: 20,
-        padding: 10,
-      }}
-    />
-    <span
-      className="relative inline-flex h-4 w-4 rounded-full bg-emerald-400"
-      style={{
-        marginTop: 0,
-        marginRight: 20,
-        marginBottom: 600,
-        marginLeft: 20,
-        padding: 10,
-      }}
-    
-    />
-  </span>
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-sky-100 shadow-sm mb-8"
+            >
+              <span className="relative flex h-3 w-3 mb-10!">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 " />
+              </span>
 
-  <span className="text-sm font-medium text-slate-600">
-    ✨ Your next adventure starts here
-  </span>
-</motion.div>
+              <span className="text-sm font-medium text-slate-600">
+                ✨ Your next adventure starts here
+              </span>
+            </motion.div>
 
             <h1 className="text-5xl sm:text-6xl xl:text-7xl font-black leading-[1.08] mb-6 tracking-tight">
               <span className="text-dark">Adventure</span>

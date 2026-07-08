@@ -4,7 +4,7 @@
 
 import api from './api';
 
-export const getDiaryEntries = () => api.get('/diary');
+export const getDiaryEntries = (params) => api.get('/diary', { params });
 
 export const getDiaryEntryById = (id) => api.get(`/diary/${id}`);
 

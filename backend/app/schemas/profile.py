@@ -1,10 +1,9 @@
-"""Pydantic schemas for User Profile."""
-
 from pydantic import BaseModel, Field
 from typing import Optional
+from app.schemas.base import CamelModel
 
 
-class Badge(BaseModel):
+class Badge(CamelModel):
     """Achievement badge."""
 
     id: int
@@ -13,7 +12,7 @@ class Badge(BaseModel):
     unlocked: bool
 
 
-class ProfileStats(BaseModel):
+class ProfileStats(CamelModel):
     """Aggregated travel statistics."""
 
     countries_visited: int
@@ -22,7 +21,7 @@ class ProfileStats(BaseModel):
     badges_earned: int
 
 
-class ProfileOut(BaseModel):
+class ProfileOut(CamelModel):
     """Response model for user profile."""
 
     name: str
@@ -31,12 +30,11 @@ class ProfileOut(BaseModel):
     stats: ProfileStats
     badges: list[Badge]
 
-    model_config = {"from_attributes": True}
 
-
-class ProfileUpdateRequest(BaseModel):
+class ProfileUpdateRequest(CamelModel):
     """Request body for updating the user profile."""
 
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     avatar: Optional[str] = None
     companion: Optional[str] = None
+

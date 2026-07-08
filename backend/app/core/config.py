@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_PREFIX: str = "/api"
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
+    DATABASE_URL: str = "sqlite:///./voyagequest.db"
 
     @property
     def cors_origins_list(self) -> list[str]:

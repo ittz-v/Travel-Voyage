@@ -1,10 +1,9 @@
-"""Pydantic schemas for Magazines."""
-
 from pydantic import BaseModel, Field
 from typing import Optional
+from app.schemas.base import CamelModel
 
 
-class MagazineOut(BaseModel):
+class MagazineOut(CamelModel):
     """Response model for a magazine."""
 
     id: int
@@ -17,10 +16,8 @@ class MagazineOut(BaseModel):
     status: str
     template: str
 
-    model_config = {"from_attributes": True}
 
-
-class MagazineCreateRequest(BaseModel):
+class MagazineCreateRequest(CamelModel):
     """Request body for creating a magazine."""
 
     title: str = Field(..., min_length=1, max_length=200)
@@ -30,3 +27,4 @@ class MagazineCreateRequest(BaseModel):
     date: str = Field(default="")
     journey: str = Field(default="")
     template: str = Field(default="travel-classic")
+

@@ -15,7 +15,7 @@ def test_get_destination_by_id(client):
     assert res.status_code == 200
     body = res.json()
     assert body["data"]["id"] == 1
-    assert body["data"]["name"] == "Bali"
+    assert body["data"]["name"] == "Taj Mahal"
 
 
 def test_get_destination_not_found(client):

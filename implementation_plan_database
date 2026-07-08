@@ -1,0 +1,218 @@
+# Week 3: Persistent Data Architecture & Database Integration
+
+## Overview
+Migrate VoyageQuest from temporary in-memory arrays to a fully persistent relational database. We will use SQLite for local development (which does not require external software installations) and configure it to be switchable to PostgreSQL via environment variables. The connection and queries will be managed using SQLAlchemy ORM, and database schema changes will be version-controlled using Alembic migrations.
+
+---
+
+## Architecture & Design
+
+### 1. Database Connection & Session Management (`database.py`)
+We will create `backend/app/core/database.py` to establish the connection:
+- Define the `DATABASE_URL` settings variable, defaulting to `sqlite:///./voyagequest.db` for development.
+- Configure the SQLAlchemy engine. For SQLite, `connect_args={"check_same_thread": False}` will be added to support concurrent requests in FastAPI threads.
+- Configure a `sessionmaker` with `autocommit=False` and `autoflush=False`.
+- Create a dependency `get_db` to yield session connections. This dependency will be injected into FastAPI endpoints to ensure sessions are automatically closed, preventing leaks.
+
+---
+
+### 2. Database Models (`app/models/`)
+We will define relational models in `backend/app/models/` enforcing constraints and audit fields:
+
+```mermaid
+classDiagram
+    class User {
+        +int id (PK)
+        +str email
+        +str password_hash
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Profile {
+        +int id (PK)
+        +int user_id (FK)
+        +str name
+        +str avatar
+        +str companion_id (FK)
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Companion {
+        +str id (PK)
+        +str name
+        +str emoji
+        +str description
+        +str personality
+        +str travel_style
+        +str specialty
+        +str color
+        +str bg_gradient
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Journey {
+        +int id (PK)
+        +str name
+        +str location
+        +str date
+        +str status
+        +str image
+        +str description
+        +str duration
+        +datetime created_at
+        +datetime updated_at
+    }
+    class JourneyStop {
+        +int id (PK)
+        +int journey_id (FK)
+        +int destination_id (FK)
+        +int order
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Milestone {
+        +int id (PK)
+        +int trip_number
+        +str name
+        +str status
+        +int stars
+        +float x
+        +float y
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Destination {
+        +int id (PK)
+        +str name
+        +str country
+        +str image
+        +float rating
+        +str price_range
+        +str category
+        +str description
+        +str highlights (JSON/TEXT)
+        +str best_season
+        +str budget_category
+        +float lat
+        +float lng
+        +datetime created_at
+        +datetime updated_at
+    }
+    class DiaryEntry {
+        +int id (PK)
+        +str title
+        +str location
+        +str date
+        +str mood
+        +str preview
+        +str image
+        +str journey
+        +int trip_id (FK)
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Magazine {
+        +int id (PK)
+        +str title
+        +str subtitle
+        +str cover_image
+        +int pages
+        +str date
+        +str journey
+        +str status
+        +str template
+        +datetime created_at
+        +datetime updated_at
+    }
+    class Badge {
+        +int id (PK)
+        +str name
+        +str emoji
+        +bool unlocked
+        +datetime created_at
+        +datetime updated_at
+    }
+
+    Profile --> User : belongs to
+    Profile --> Companion : selects
+    JourneyStop --> Journey : belongs to
+    JourneyStop --> Destination : points to
+    DiaryEntry --> Journey : logs
+```
+
+#### Enforced Constraints:
+- **Audit Fields**: Every table includes `created_at` and `updated_at` datetime fields, defaulting to UTC timezone.
+- **Foreign Keys**: `profile.user_id` -> `user.id`, `profile.companion_id` -> `companion.id`, `journey_stops.journey_id` -> `journey.id` (with Cascade Delete), `journey_stops.destination_id` -> `destination.id`, `diary_entries.trip_id` -> `journey.id` (with Cascade Delete).
+- **Indices**: Added index on frequently queried/searched columns: `journeys.name`, `destinations.name`, and `diary_entries.title`.
+- **Nullable constraints**: Core fields like journey name, location, destination name, and diary title are set to `nullable=False`.
+
+---
+
+### 3. Alembic Migrations
+We will set up Alembic in the `backend/` directory:
+- Initialize alembic: `alembic init alembic`
+- Modify `alembic/env.py` to import `Base` from our models and point to the DB URL.
+- Create initial migration: `alembic revision --autogenerate -m "Initial schema"`
+- Run migration: `alembic upgrade head`
+- **Migration Policy**: 
+  - In development (`DEBUG=True`), the application can check and auto-run pending migrations on startup for seamless developer workflow.
+  - In production (`DEBUG=False`), automatic startup migrations are disabled; instead, schema upgrades must be run explicitly as part of deployment (`alembic upgrade head`).
+
+---
+
+### 4. Database Seeding Strategy
+To ensure the frontend has immediate access to companions, destinations, and default profiles, an automatic seed function will run if the database tables are empty:
+- If `companions` table is empty, insert the 8 default companions.
+- If `destinations` table is empty, insert the 8 default destinations.
+- If `milestones` table is empty, insert the 5 default milestones.
+- If `users` table is empty, create a seed user `id=1` with default profile "Voyager" linked to `explorer` companion.
+- If `badges` table is empty, insert the 12 default badges.
+- Load the default journeys, journey stops, diary entries, and magazines to match existing mock data.
+
+---
+
+### 5. Architectural Layers & Repository Pattern
+We will structure the backend into the following flow:
+```
+Routes → Services → Repositories → Database
+```
+- **`app/repositories/` [NEW]**: Encapsulates all SQLAlchemy queries and data-modifying tasks (CRUD). Services call repository methods rather than executing raw SQL queries or SQLAlchemy `.query()` directly, separating query construction from business logic.
+- **`app/services/` [MODIFY]**: Manages business logic, coordinates transaction scopes, maps Pydantic models, and queries repositories.
+- **`app/api/routes/` [MODIFY]**: Manages HTTP status codes, dependencies injection (FastAPI `Session`), and route validation.
+
+---
+
+### 6. Stats & Dashboard Logic
+Dashboard statistics will be derived purely from actual database records:
+- `trips_completed`: `SELECT COUNT(*) FROM journeys WHERE status = 'Completed'`
+- `countries_visited`: `SELECT COUNT(DISTINCT location) FROM journeys WHERE status = 'Completed'` (based on country string in location)
+- `photos_taken`: `SELECT COUNT(*) FROM diary_entries WHERE image IS NOT NULL` (actual photos uploaded/linked in diary entries)
+- `badges_earned`: `SELECT COUNT(*) FROM badges WHERE unlocked = true`
+
+---
+
+## Open Questions
+
+> [!NOTE]
+> These decisions have sensible defaults. I will proceed with these defaults unless you specify changes.
+
+1. **SQLite Database File Name**: Proposing `voyagequest.db` stored in the `backend/` workspace folder. This will be automatically ignored by git (added to `.gitignore`). OK?
+2. **First Journey Stop Default**: When seeding default journeys, we will automatically seed a corresponding `JourneyStop` linking to the respective `Destination` (e.g. Goa journey linked to Goa destination). OK?
+
+---
+
+## Verification Plan
+
+### Automated Tests
+We will update the pytest suite in `backend/tests/` to use a temporary, clean SQLite database (`test_voyagequest.db`) that is created and destroyed for each test run.
+```bash
+cd backend
+pytest tests/ -v
+```
+
+### Manual Verification
+1. Delete `voyagequest.db` (if any exists) to test automatic migration and seeding.
+2. Start the FastAPI backend: `uvicorn app.main:app --reload`
+3. Verify Swagger docs: check that all endpoints function.
+4. Launch the frontend and verify pages populate dynamically from the database.
+5. Create a new journey on the frontend; restart the backend server; verify the new journey persists.

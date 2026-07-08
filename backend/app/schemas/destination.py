@@ -1,17 +1,16 @@
-"""Pydantic schemas for Destinations."""
-
 from pydantic import BaseModel, Field
 from typing import Optional
+from app.schemas.base import CamelModel
 
 
-class Coordinates(BaseModel):
+class Coordinates(CamelModel):
     """Geographic coordinates."""
 
-    lat: float
-    lng: float
+    lat: float = Field(..., ge=-90, le=90, description="Latitude (-90 to 90)")
+    lng: float = Field(..., ge=-180, le=180, description="Longitude (-180 to 180)")
 
 
-class DestinationOut(BaseModel):
+class DestinationOut(CamelModel):
     """Response model for a destination."""
 
     id: int
@@ -27,10 +26,8 @@ class DestinationOut(BaseModel):
     budget_category: str = ""
     coordinates: Optional[Coordinates] = None
 
-    model_config = {"from_attributes": True}
 
-
-class DestinationCreateRequest(BaseModel):
+class DestinationCreateRequest(CamelModel):
     """Request body for creating a destination."""
 
     name: str = Field(..., min_length=1, max_length=100)
@@ -46,7 +43,7 @@ class DestinationCreateRequest(BaseModel):
     coordinates: Optional[Coordinates] = None
 
 
-class DestinationUpdateRequest(BaseModel):
+class DestinationUpdateRequest(CamelModel):
     """Request body for updating a destination (all fields optional)."""
 
     name: Optional[str] = Field(None, min_length=1, max_length=100)
@@ -60,3 +57,5 @@ class DestinationUpdateRequest(BaseModel):
     best_season: Optional[str] = None
     budget_category: Optional[str] = None
     coordinates: Optional[Coordinates] = None
+
+

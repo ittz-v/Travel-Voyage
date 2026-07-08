@@ -27,7 +27,7 @@ def success_response(
     message: str = "Success",
 ) -> dict:
     """Build a successful response dict."""
-    return APIResponse(success=True, message=message, data=data).model_dump()
+    return APIResponse(success=True, message=message, data=data).model_dump(by_alias=True)
 
 
 def error_response(
@@ -35,4 +35,5 @@ def error_response(
     data: Any = None,
 ) -> dict:
     """Build an error response dict."""
-    return APIResponse(success=False, message=message, data=data).model_dump()
+    return APIResponse(success=False, message=message, data=data).model_dump(by_alias=True)
+

@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import SectionTitle from '../common/SectionTitle';
 import { useCompanion } from '../../context/CompanionContext';
 
+import { resolveCompanionImage } from '../../utils/imageMap';
+
 /**
  * CharacterSelection – Choose your travel companion with animated selection cards.
  * Now powered by backend API via CompanionContext.
@@ -66,23 +68,23 @@ function CharacterSelection() {
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-primary flex items-center justify-center"
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-primary flex items-center justify-center z-10"
                   >
-                    <Check  className="text-white" />
+                    <Check  className="text-white" size={16} />
                   </motion.div>
                 )}
 
                 {/* Avatar */}
                 <motion.div
-                  className={`
-                    w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-3 rounded-2xl
-                    flex items-center justify-center text-2xl sm:text-3xl
-                    bg-gradient-to-br ${companion.bg_gradient || companion.bgGradient || 'from-sky-100 to-sky-200'}
-                  `}
+                  className="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-3 rounded-2xl overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-100"
                   animate={isSelected ? { rotate: [0, -5, 5, 0] } : {}}
                   transition={{ duration: 0.5 }}
                 >
-                  {companion.emoji}
+                  <img
+                    src={resolveCompanionImage(companion.id)}
+                    alt={companion.name}
+                    className="w-full h-full object-cover"
+                  />
                 </motion.div>
 
                 {/* Name */}

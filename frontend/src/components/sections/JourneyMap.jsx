@@ -1,24 +1,79 @@
-import { useState, memo } from 'react';
+import { useState, useEffect, memo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Lock, X, MapPin } from 'lucide-react';
+import { Check, Lock, X, MapPin, Edit3, Trash2, Calendar, Clock, Compass } from 'lucide-react';
 import SectionTitle from '../common/SectionTitle';
 import useApi from '../../hooks/useApi';
-import { getJourneyMap } from '../../services/journeyService';
+import { getJourneyMap, getJourneys } from '../../services/journeyService';
 import journeyMapBg from '../../assets/images/illustrations/journey-map-bg.png';
+import { resolveImage } from '../../utils/imageMap';
+
+const positions = [
+  { x: 80, y: 280 },
+  { x: 280, y: 180 },
+  { x: 480, y: 300 },
+  { x: 650, y: 160 },
+  { x: 880, y: 250 },
+];
 
 /**
- * JourneyMap – Gamified SVG adventure map with a winding path,
- * milestone nodes, and environmental decorations.
- * Now fetches milestones from the backend API.
+ * JourneyMap – Gamified SVG adventure map.
+ * Dynamically renders user-created journeys as milestones.
  */
-function JourneyMap() {
+function JourneyMap({ onEdit, onDelete, onPlanNew }) {
   const [selectedMilestone, setSelectedMilestone] = useState(null);
+  
+  // APIs
   const { data: milestones, loading } = useApi(getJourneyMap);
+  const { data: journeysData } = useApi(getJourneys);
+  const journeys = journeysData || [];
 
   const pathD = 'M 80,280 C 150,320 200,150 280,180 S 400,350 480,300 S 560,120 650,160 S 750,320 830,260 S 900,180 950,250';
 
+  // Map user journeys to milestones dynamically
+  const getMapItems = () => {
+    if (journeys.length > 0) {
+      return journeys.map((j, idx) => {
+        const pos = positions[idx % positions.length];
+        return {
+          id: j.id,
+          trip_number: idx + 1,
+          name: j.name,
+          status: j.status?.toLowerCase() === 'completed' ? 'completed' : 'active',
+          stars: 3,
+          x: pos.x,
+          y: pos.y,
+          journey: j
+        };
+      });
+    }
+    
+    // Fallback to seeded milestones
+    return (milestones || []).map((m, idx) => {
+      const pos = positions[idx % positions.length];
+      return {
+        ...m,
+        x: pos.x,
+        y: pos.y
+      };
+    });
+  };
+
+  const mapItems = getMapItems();
+
+  const getMatchingJourney = (milestone) => {
+    if (!milestone) return null;
+    if (milestone.journey) return milestone.journey;
+    return journeys.find(
+      j => j.name.toLowerCase() === milestone.name.toLowerCase() ||
+           j.location.toLowerCase().includes(milestone.name.toLowerCase())
+    );
+  };
+
+  const matchingJourney = getMatchingJourney(selectedMilestone);
+
   return (
-    <section style={{ marginTop: '100px' }} className="py-32 lg:py-28">
+    <section style={{ marginTop: '30px' }} className="py-12 lg:py-16">
       <div className="section-container">
         <SectionTitle
           title="Continue Your Journey"
@@ -31,7 +86,7 @@ function JourneyMap() {
         )}
 
         {/* Map Container */}
-        {!loading && milestones && (
+        {!loading && mapItems && (
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -60,93 +115,7 @@ function JourneyMap() {
                 role="img"
                 aria-label="Adventure journey map showing completed and locked milestones"
               >
-                {/* Trees */}
-                {[
-                  { x: 40, y: 220, s: 0.8 },
-                  { x: 120, y: 350, s: 0.6 },
-                  { x: 220, y: 100, s: 0.9 },
-                  { x: 350, y: 380, s: 0.7 },
-                  { x: 520, y: 90, s: 0.8 },
-                  { x: 620, y: 370, s: 0.6 },
-                  { x: 750, y: 100, s: 0.9 },
-                  { x: 880, y: 360, s: 0.7 },
-                  { x: 960, y: 130, s: 0.5 },
-                ].map((tree, i) => (
-                  <g key={`tree-${i}`} transform={`translate(${tree.x}, ${tree.y}) scale(${tree.s})`}>
-                    <rect x="-3" y="0" width="6" height="15" rx="2" fill="#8B6F47" />
-                    <circle cx="0" cy="-8" r="14" fill="#4ADE80" opacity="0.7" />
-                    <circle cx="0" cy="-14" r="10" fill="#22C55E" opacity="0.6" />
-                  </g>
-                ))}
-
-                {/* Mountains */}
-                {[
-                  { x: 170, y: 60, s: 1.2, color: '#94A3B8' },
-                  { x: 430, y: 40, s: 1.5, color: '#CBD5E1' },
-                  { x: 700, y: 50, s: 1.0, color: '#94A3B8' },
-                ].map((mt, i) => (
-                  <g key={`mt-${i}`} transform={`translate(${mt.x}, ${mt.y}) scale(${mt.s})`}>
-                    <polygon points="0,-25 -30,20 30,20" fill={mt.color} opacity="0.4" />
-                    <polygon points="0,-25 -8,-8 8,-8" fill="white" opacity="0.6" />
-                  </g>
-                ))}
-
-                {/* Clouds */}
-                {[
-                  { x: 100, y: 30 },
-                  { x: 550, y: 20 },
-                  { x: 850, y: 35 },
-                ].map((cloud, i) => (
-                  <motion.g
-                    key={`cloud-${i}`}
-                    animate={{ x: [0, 15, 0] }}
-                    transition={{ duration: 8 + i * 2, repeat: Infinity, ease: 'easeInOut' }}
-                  >
-                    <circle cx={cloud.x} cy={cloud.y} r="18" fill="white" opacity="0.6" />
-                    <circle cx={cloud.x + 15} cy={cloud.y - 5} r="14" fill="white" opacity="0.5" />
-                    <circle cx={cloud.x - 12} cy={cloud.y + 2} r="12" fill="white" opacity="0.5" />
-                  </motion.g>
-                ))}
-
-                {/* Hot air balloon */}
-                <motion.g
-                  animate={{ y: [0, -15, 0] }}
-                  transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-                >
-                  <ellipse cx="900" cy="70" rx="15" ry="18" fill="#FB7185" opacity="0.7" />
-                  <line x1="900" y1="88" x2="900" y2="100" stroke="#94A3B8" strokeWidth="1" />
-                  <rect x="895" y="100" width="10" height="7" rx="2" fill="#FBBF24" opacity="0.7" />
-                </motion.g>
-
-                {/* Small houses */}
-                {[
-                  { x: 310, y: 120 },
-                  { x: 590, y: 380 },
-                ].map((house, i) => (
-                  <g key={`house-${i}`} transform={`translate(${house.x}, ${house.y})`}>
-                    <rect x="-8" y="-5" width="16" height="12" rx="2" fill="#FBBF24" opacity="0.6" />
-                    <polygon points="-10,-5 0,-15 10,-5" fill="#FB7185" opacity="0.5" />
-                  </g>
-                ))}
-
-                {/* River */}
-                <path
-                  d="M 0,400 Q 200,370 400,400 Q 600,430 800,395 Q 900,380 1000,410"
-                  fill="none"
-                  stroke="#38BDF8"
-                  strokeWidth="8"
-                  opacity="0.2"
-                  strokeLinecap="round"
-                />
-
-                {/* Bridge */}
-                <g transform="translate(400, 395)">
-                  <path d="M -20,0 Q 0,-15 20,0" fill="none" stroke="#8B6F47" strokeWidth="3" opacity="0.5" />
-                  <line x1="-15" y1="0" x2="-15" y2="10" stroke="#8B6F47" strokeWidth="2" opacity="0.4" />
-                  <line x1="15" y1="0" x2="15" y2="10" stroke="#8B6F47" strokeWidth="2" opacity="0.4" />
-                </g>
-
-                {/* The winding adventure path */}
+                {/* Winding adventure path */}
                 <path
                   d={pathD}
                   fill="none"
@@ -163,10 +132,10 @@ function JourneyMap() {
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray="750"
-                  strokeDashoffset="150"
+                  strokeDashoffset={journeys.length > 0 ? Math.max(0, 750 - (journeys.length * 150)) : 150}
                 />
 
-                {/* Gradient defs */}
+                {/* Gradient Defs */}
                 <defs>
                   <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#38BDF8" />
@@ -179,15 +148,7 @@ function JourneyMap() {
                 </defs>
 
                 {/* Milestone nodes */}
-                {milestones.map((milestone, index) => {
-                  const positions = [
-                    { x: 80, y: 280 },
-                    { x: 280, y: 180 },
-                    { x: 480, y: 300 },
-                    { x: 650, y: 160 },
-                    { x: 880, y: 250 },
-                  ];
-                  const pos = positions[index] || { x: 500, y: 250 };
+                {mapItems.map((milestone, index) => {
                   const isCompleted = milestone.status === 'completed';
 
                   return (
@@ -201,13 +162,13 @@ function JourneyMap() {
                       onClick={() => setSelectedMilestone(milestone)}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${milestone.name} — ${isCompleted ? 'Completed' : 'Locked'}`}
+                      aria-label={`${milestone.name} — ${isCompleted ? 'Completed' : 'Active'}`}
                     >
-                      {/* Glow ring for completed */}
+                      {/* Glow ring */}
                       {isCompleted && (
                         <motion.circle
-                          cx={pos.x}
-                          cy={pos.y}
+                          cx={milestone.x}
+                          cy={milestone.y}
                           r="38"
                           fill="none"
                           stroke="#4ADE80"
@@ -220,22 +181,22 @@ function JourneyMap() {
 
                       {/* Main circle */}
                       <circle
-                        cx={pos.x}
-                        cy={pos.y}
+                        cx={milestone.x}
+                        cy={milestone.y}
                         r="32"
                         fill={isCompleted ? 'white' : '#F1F5F9'}
-                        stroke={isCompleted ? '#4ADE80' : '#CBD5E1'}
+                        stroke={isCompleted ? '#4ADE80' : '#38BDF8'}
                         strokeWidth="3"
                         filter="url(#shadow)"
                       />
 
-                      {/* Inner content */}
+                      {/* Inner status icon */}
                       {isCompleted ? (
                         <>
-                          <circle cx={pos.x} cy={pos.y} r="26" fill="#ECFDF5" />
+                          <circle cx={milestone.x} cy={milestone.y} r="26" fill="#ECFDF5" />
                           <text
-                            x={pos.x}
-                            y={pos.y + 1}
+                            x={milestone.x}
+                            y={milestone.y + 1}
                             textAnchor="middle"
                             dominantBaseline="middle"
                             className="text-sm font-bold"
@@ -246,30 +207,30 @@ function JourneyMap() {
                         </>
                       ) : (
                         <>
-                          <circle cx={pos.x} cy={pos.y} r="26" fill="#F8FAFC" />
+                          <circle cx={milestone.x} cy={milestone.y} r="26" fill="#F0F9FF" />
                           <text
-                            x={pos.x}
-                            y={pos.y + 1}
+                            x={milestone.x}
+                            y={milestone.y + 1}
                             textAnchor="middle"
                             dominantBaseline="middle"
-                            className="text-sm"
-                            fill="#94A3B8"
+                            className="text-sm font-bold"
+                            fill="#38BDF8"
                           >
-                            🔒
+                            ✈️
                           </text>
                         </>
                       )}
 
-                      {/* Trip number badge */}
+                      {/* Trip Badge */}
                       <circle
-                        cx={pos.x + 22}
-                        cy={pos.y - 22}
+                        cx={milestone.x + 22}
+                        cy={milestone.y - 22}
                         r="12"
-                        fill={isCompleted ? '#38BDF8' : '#CBD5E1'}
+                        fill={isCompleted ? '#38BDF8' : '#38BDF8'}
                       />
                       <text
-                        x={pos.x + 22}
-                        y={pos.y - 21}
+                        x={milestone.x + 22}
+                        y={milestone.y - 21}
                         textAnchor="middle"
                         dominantBaseline="middle"
                         fill="white"
@@ -279,42 +240,20 @@ function JourneyMap() {
                         {milestone.trip_number || milestone.tripNumber}
                       </text>
 
-                      {/* Name label */}
+                      {/* Label text */}
                       <text
-                        x={pos.x}
-                        y={pos.y + 50}
+                        x={milestone.x}
+                        y={milestone.y + 50}
                         textAnchor="middle"
-                        fill={isCompleted ? '#0F172A' : '#94A3B8'}
+                        fill={isCompleted ? '#0F172A' : '#334155'}
                         fontSize="12"
-                        fontWeight="600"
-                        fontFamily="Plus Jakarta Sans, Outfit, sans-serif"
+                        fontWeight="700"
                       >
                         {milestone.name}
                       </text>
                     </motion.g>
                   );
                 })}
-
-                {/* Flowers */}
-                {[
-                  { x: 160, y: 310, color: '#FB7185' },
-                  { x: 370, y: 250, color: '#FBBF24' },
-                  { x: 540, y: 200, color: '#A855F7' },
-                  { x: 770, y: 300, color: '#FB7185' },
-                ].map((flower, i) => (
-                  <g key={`flower-${i}`} transform={`translate(${flower.x}, ${flower.y})`}>
-                    <circle cx="0" cy="0" r="4" fill={flower.color} opacity="0.5" />
-                    <circle cx="5" cy="-3" r="3" fill={flower.color} opacity="0.4" />
-                    <circle cx="-4" cy="-4" r="3" fill={flower.color} opacity="0.4" />
-                  </g>
-                ))}
-
-                {/* Treasure chest */}
-                <g transform="translate(930, 310)">
-                  <rect x="-10" y="-8" width="20" height="14" rx="3" fill="#FBBF24" opacity="0.6" />
-                  <rect x="-10" y="-8" width="20" height="5" rx="2" fill="#F59E0B" opacity="0.7" />
-                  <circle cx="0" cy="-2" r="3" fill="#D97706" opacity="0.5" />
-                </g>
               </svg>
             </div>
 
@@ -327,16 +266,14 @@ function JourneyMap() {
                 Completed
               </div>
               <div className="flex items-center gap-2 text-sm text-slate-600">
-                <div className="w-4 h-4 rounded-full bg-slate-300 flex items-center justify-center">
-                  <Lock size={8} className="text-white" />
-                </div>
-                Locked
+                <span className="text-sm">✈️</span>
+                Active Journey
               </div>
             </div>
           </motion.div>
         )}
 
-        {/* Milestone detail modal */}
+        {/* Milestone detail popup */}
         <AnimatePresence>
           {selectedMilestone && (
             <>
@@ -344,49 +281,99 @@ function JourneyMap() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50"
+                className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 animate-fade"
                 onClick={() => setSelectedMilestone(null)}
               />
               <motion.div
-                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                initial={{ opacity: 0, scale: 0.95, y: 30 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-3xl shadow-2xl p-8 w-[90vw] max-w-sm"
+                exit={{ opacity: 0, scale: 0.95, y: 30 }}
+                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-3xl shadow-2xl overflow-hidden w-[90vw] max-w-sm"
                 role="dialog"
                 aria-modal="true"
-                aria-label={`Milestone details: ${selectedMilestone.name}`}
               >
-                <button
-                  onClick={() => setSelectedMilestone(null)}
-                  className="absolute top-4 right-4 p-1.5 rounded-xl hover:bg-gray-100 transition-colors"
-                  aria-label="Close milestone details"
-                >
-                  <X size={18} />
-                </button>
-
-                <div className="text-center">
-                  <div className={`
-                    w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl
-                    ${selectedMilestone.status === 'completed'
-                      ? 'bg-emerald-50'
-                      : 'bg-slate-100'
-                    }
-                  `}>
-                    {selectedMilestone.status === 'completed' ? '✅' : '🔒'}
+                <div className="relative aspect-video bg-slate-100">
+                  <img 
+                    src={resolveImage(matchingJourney ? matchingJourney.image : 'goa.png')} 
+                    alt={selectedMilestone.name} 
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <button
+                    onClick={() => setSelectedMilestone(null)}
+                    className="absolute top-3 right-3 p-1.5 rounded-full bg-white/80 hover:bg-white text-dark transition-colors cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                  <div className="absolute bottom-3 left-4 text-white">
+                    <span className="text-[10px] font-bold uppercase bg-white/20 px-2 py-0.5 rounded backdrop-blur-xs">
+                      Milestone #{selectedMilestone.trip_number || selectedMilestone.tripNumber}
+                    </span>
+                    <h3 className="text-lg font-bold mt-1 leading-tight">{selectedMilestone.name}</h3>
                   </div>
-                  <h3 className="text-xl font-bold text-dark mb-2 tracking-tight">{selectedMilestone.name}</h3>
-                  <p className="text-sm text-slate-400 flex items-center justify-center gap-1 mb-4">
-                    <MapPin size={14} /> Trip #{selectedMilestone.trip_number || selectedMilestone.tripNumber}
-                  </p>
-                  <span className={`
-                    inline-block px-4 py-1.5 rounded-full text-sm font-semibold
-                    ${selectedMilestone.status === 'completed'
-                      ? 'bg-emerald-50 text-emerald-600'
-                      : 'bg-slate-100 text-slate-500'
-                    }
-                  `}>
-                    {selectedMilestone.status === 'completed' ? '✓ Completed' : '🔒 Locked'}
-                  </span>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  {matchingJourney ? (
+                    <>
+                      <div className="flex gap-4 text-xs font-semibold text-slate-500">
+                        <span className="flex items-center gap-1">
+                          <MapPin size={12} /> {matchingJourney.location}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock size={12} /> {matchingJourney.duration || 'Flexible'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
+                        {matchingJourney.description || 'Enjoying a wonderful custom adventure!'}
+                      </p>
+
+                      <div className="flex gap-2 pt-2 border-t border-slate-100">
+                        <Link
+                          to={`/journey/${matchingJourney.id}`}
+                          onClick={() => setSelectedMilestone(null)}
+                          className="flex-1 py-2 bg-sky-50 text-sky-600 text-center font-bold text-xs rounded-xl hover:bg-sky-100 transition-colors"
+                        >
+                          View Details
+                        </Link>
+                        <button
+                          onClick={() => {
+                            setSelectedMilestone(null);
+                            onEdit(matchingJourney);
+                          }}
+                          className="p-2 border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Edit3 size={14} />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedMilestone(null);
+                            onDelete(matchingJourney.id);
+                          }}
+                          className="p-2 border border-red-200 text-red-500 rounded-xl hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs text-slate-500 leading-relaxed flex items-start gap-1.5">
+                        <Compass size={14} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                        Unlock this adventure milestone by planning your next journey.
+                      </p>
+                      
+                      <button
+                        onClick={() => {
+                          setSelectedMilestone(null);
+                          if (onPlanNew) onPlanNew();
+                        }}
+                        className="w-full py-2 bg-gradient-to-r from-secondary to-emerald-500 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer hover:shadow-lg transition-all"
+                      >
+                        Plan Next Trip
+                      </button>
+                    </>
+                  )}
                 </div>
               </motion.div>
             </>

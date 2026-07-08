@@ -1,11 +1,13 @@
 """
 Weather API routes.
-Returns mock weather data. Real APIs will be integrated in a future milestone.
 """
 
-from fastapi import APIRouter
+from typing import Optional
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 from app.services import weather_service
 from app.core.response import success_response
+from app.core.database import get_db
 
 router = APIRouter(prefix="/weather", tags=["Weather"])
 
@@ -13,8 +15,13 @@ router = APIRouter(prefix="/weather", tags=["Weather"])
 @router.get(
     "",
     summary="Get current weather",
-    description="Returns mock weather data including temperature, conditions, and a 5-day forecast.",
+    description="Returns current weather data and forecast for a destination.",
 )
-def get_weather():
-    weather = weather_service.get_weather()
+def get_weather(
+    destination: Optional[str] = None,
+    startDate: Optional[str] = None,
+    endDate: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    weather = weather_service.get_weather(db, destination, startDate, endDate)
     return success_response(data=weather, message="Weather fetched successfully")

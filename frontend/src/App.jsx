@@ -1,5 +1,6 @@
 import { BrowserRouter } from 'react-router-dom';
 import { CompanionProvider } from './context/CompanionContext';
+import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import AppRouter from './routes/AppRouter';
@@ -10,15 +11,17 @@ import AppRouter from './routes/AppRouter';
 export default function App() {
   return (
     <BrowserRouter>
-      <CompanionProvider>
-        <div className="flex flex-col min-h-screen bg-background">
-          <Navbar />
-          <div className="flex-1">
-            <AppRouter />
+      <ToastProvider>
+        <CompanionProvider>
+          <div className="flex flex-col min-h-screen bg-background">
+            <Navbar />
+            <div className="flex-1">
+              <AppRouter />
+            </div>
+            <Footer />
           </div>
-          <Footer />
-        </div>
-      </CompanionProvider>
+        </CompanionProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

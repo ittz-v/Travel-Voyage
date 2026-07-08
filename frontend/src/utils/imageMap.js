@@ -1,9 +1,5 @@
 /**
  * Image map – Resolves backend image filenames to Vite-imported asset URLs.
- *
- * The backend returns filenames like "goa.png". This module maps them
- * to the actual Vite-processed import paths so images display correctly
- * without the backend serving static files.
  */
 
 import goaImg from '../assets/images/destinations/goa.png';
@@ -26,13 +22,41 @@ const imageMap = {
   'maldives.png': maldivesImg,
 };
 
+export const companionFilenameMap = {
+  'explorer': 'The Explorer.png',
+  'photographer': 'The Photographer.png',
+  'backpacker': 'The Dreamer.png',
+  'adventurer': 'The Trickster.png',
+  'nature-lover': 'The Navigator.png',
+  'luxury': 'The Musician.png',
+  'family': 'The Cheerleader.png',
+  'nomad': 'The Bodyguard.png',
+  'scholar': 'The Scholar.png',
+  'survivalist': 'The Detective.png'
+};
+
 /**
  * Resolve a backend image filename to a Vite asset URL.
- * Falls back to a placeholder gradient if the image isn't found.
  */
 export function resolveImage(filename) {
   if (!filename) return null;
   return imageMap[filename] || null;
+}
+
+/**
+ * Resolve a companion character ID to its high-quality 3D portrait asset.
+ */
+export function resolveCompanionImage(companionId) {
+  const filename = companionFilenameMap[companionId] || 'The Explorer.png';
+  return `/Characters-VoyageQuest/${filename}`;
+}
+
+/**
+ * Extract companion name dynamically from its filename.
+ */
+export function extractCompanionName(companionId) {
+  const filename = companionFilenameMap[companionId] || 'The Explorer.png';
+  return filename.replace('.png', '').replace(/_/g, ' ');
 }
 
 export default imageMap;

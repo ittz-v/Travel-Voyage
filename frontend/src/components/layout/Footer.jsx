@@ -45,11 +45,9 @@ function Footer() {
             {/* Brand – spans full width on mobile */}
             <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <Link to="/" className="flex items-center gap-3 mb-5" aria-label="VoyageQuest Home">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-500 flex items-center justify-center">
-                  <Plane size={20} className="text-white -rotate-45" />
-                </div>
-                <span className="text-xl font-bold tracking-tight">
-                  Voyage<span className="text-primary">Quest</span>
+                <img src="/VoyageQuest.png" alt="VoyageQuest Logo" className="h-9 w-9 object-contain" />
+                <span className="text-xl font-bold tracking-tight text-white">
+                  Voyage <span className="text-primary">Quest</span>
                 </span>
               </Link>
               <p className="text-slate-400 text-sm leading-relaxed mb-6 max-w-xs">

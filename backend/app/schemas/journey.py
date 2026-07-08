@@ -1,10 +1,9 @@
-"""Pydantic schemas for Journeys and Adventure Map milestones."""
-
 from pydantic import BaseModel, Field
 from typing import Optional
+from app.schemas.base import CamelModel
 
 
-class JourneyOut(BaseModel):
+class JourneyOut(CamelModel):
     """Response model for a journey."""
 
     id: int
@@ -15,11 +14,11 @@ class JourneyOut(BaseModel):
     image: str
     description: str
     duration: str
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
-    model_config = {"from_attributes": True}
 
-
-class JourneyCreateRequest(BaseModel):
+class JourneyCreateRequest(CamelModel):
     """Request body for creating a new journey."""
 
     name: str = Field(..., min_length=1, max_length=100, description="Journey name")
@@ -29,9 +28,11 @@ class JourneyCreateRequest(BaseModel):
     image: str = Field(default="goa.png", description="Cover image filename")
     description: str = Field(default="", max_length=500, description="Journey description")
     duration: str = Field(default="", description="Trip duration")
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
-class JourneyUpdateRequest(BaseModel):
+class JourneyUpdateRequest(CamelModel):
     """Request body for updating a journey (all fields optional)."""
 
     name: Optional[str] = Field(None, min_length=1, max_length=100)
@@ -41,9 +42,11 @@ class JourneyUpdateRequest(BaseModel):
     image: Optional[str] = None
     description: Optional[str] = Field(None, max_length=500)
     duration: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
-class MilestoneOut(BaseModel):
+class MilestoneOut(CamelModel):
     """Response model for an adventure map milestone."""
 
     id: int
@@ -54,4 +57,3 @@ class MilestoneOut(BaseModel):
     x: float
     y: float
 
-    model_config = {"from_attributes": True}

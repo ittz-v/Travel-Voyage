@@ -4,7 +4,7 @@
 
 import api from './api';
 
-export const getDestinations = () => api.get('/destinations').then(res => {
+export const getDestinations = (params) => api.get('/destinations', { params }).then(res => {
   if (res && res.data) {
     res.data = res.data.map(d => ({
       ...d,

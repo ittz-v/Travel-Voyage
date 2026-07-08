@@ -1,10 +1,9 @@
-"""Pydantic schemas for Diary Entries."""
-
 from pydantic import BaseModel, Field
 from typing import Optional
+from app.schemas.base import CamelModel
 
 
-class DiaryEntryOut(BaseModel):
+class DiaryEntryOut(CamelModel):
     """Response model for a diary entry."""
 
     id: int
@@ -17,10 +16,8 @@ class DiaryEntryOut(BaseModel):
     journey: str
     trip_id: int
 
-    model_config = {"from_attributes": True}
 
-
-class DiaryCreateRequest(BaseModel):
+class DiaryCreateRequest(CamelModel):
     """Request body for creating a diary entry."""
 
     title: str = Field(..., min_length=1, max_length=200)
@@ -30,10 +27,11 @@ class DiaryCreateRequest(BaseModel):
     preview: str = Field(default="", max_length=1000)
     image: str = Field(default="goa.png")
     journey: str = Field(default="")
-    trip_id: int = Field(default=0)
+    trip_id: Optional[int] = Field(default=None)
 
 
-class DiaryUpdateRequest(BaseModel):
+
+class DiaryUpdateRequest(CamelModel):
     """Request body for updating a diary entry (all fields optional)."""
 
     title: Optional[str] = Field(None, min_length=1, max_length=200)
@@ -44,3 +42,4 @@ class DiaryUpdateRequest(BaseModel):
     image: Optional[str] = None
     journey: Optional[str] = None
     trip_id: Optional[int] = None
+

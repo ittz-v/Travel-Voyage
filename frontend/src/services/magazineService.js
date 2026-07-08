@@ -24,3 +24,14 @@ export const createMagazine = (data) => api.post('/magazines', data).then(res =>
   return res;
 });
 
+export const updateMagazine = (id, data) => api.put(`/magazines/${id}`, data).then(res => {
+  if (res && res.data) {
+    res.data = {
+      ...res.data,
+      coverImage: res.data.cover_image || res.data.coverImage
+    };
+  }
+  return res;
+});
+
+export const deleteMagazine = (id) => api.delete(`/magazines/${id}`);

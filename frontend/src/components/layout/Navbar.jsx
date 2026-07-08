@@ -60,14 +60,9 @@ export default function Navbar() {
           <div className="flex items-center justify-between h-20">
             {/* Logo */}
             <Link to="/" className="flex items-center gap-3 group" aria-label="VoyageQuest Home">
-              <motion.div
-                whileHover={{ rotate: 15 }}
-                className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-500 flex items-center justify-center shadow-lg shadow-sky-200/50"
-              >
-                <Plane size={22} className="text-white -rotate-45" />
-              </motion.div>
-              <span className="text-xl font-bold text-dark hidden sm:block tracking-tight">
-                Voyage<span className="text-primary">Quest</span>
+              <img src="/VoyageQuest.png" alt="VoyageQuest Logo" className="h-9 w-auto object-contain" />
+              <span className="text-xl font-bold text-dark tracking-tight">
+                Voyage <span className="text-primary">Quest</span>
               </span>
             </Link>
 
